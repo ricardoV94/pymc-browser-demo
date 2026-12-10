@@ -7,14 +7,20 @@
   <style>
     :root {
       color-scheme: light;
-      --paper: #f6f7f2;
-      --white: #fff;
-      --ink: #1d2925;
-      --muted: #52635c;
-      --accent: #185e4c;
-      --green-light: #e5f2eb;
-      --line: #dce5de;
-      --orange: #a14827;
+      --paper: #f8f3ec;
+      --surface: #fffdf9;
+      --header: #f0e2d1;
+      --ink: #302017;
+      --muted: #655349;
+      --accent: #633920;
+      --accent-light: #f1e4d5;
+      --line: #e5d7c8;
+      --marker: #174b73;
+      --current-price: #1b1b1b;
+      --error: #a23c32;
+      --predictive-fill: #ac7149;
+      --revenue-band: #e6c6a9;
+      --below-floor: rgba(148, 116, 94, .17);
       font-family: system-ui, sans-serif;
       color: var(--ink);
       background: var(--paper);
@@ -24,21 +30,19 @@
     a { color: var(--accent); text-underline-offset: 3px; }
     button, input { font: inherit; }
     button, input, summary { cursor: pointer; }
-    button:disabled { cursor: default; opacity: .6; }
     button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible, pre:focus-visible {
-      outline: 3px solid #729b41;
+      outline: 3px solid var(--marker);
       outline-offset: 3px;
     }
     [hidden] { display: none !important; }
     .wrap { max-width: 1180px; margin: auto; padding: 0 28px; }
-    header { background: #eaf1e7; border-bottom: 1px solid var(--line); padding: 32px 0 36px; }
+    header { background: var(--header); border-bottom: 1px solid var(--line); padding: 22px 0 24px; }
     .header-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 11px; }
     .overline { color: var(--accent); margin: 0; font-size: .79rem; font-weight: 720; letter-spacing: .08em; text-transform: uppercase; }
     .repo-link { display: inline-flex; align-items: center; gap: 7px; font-size: .84rem; font-weight: 650; text-decoration: none; }
     .repo-link:hover { text-decoration: underline; }
     h1 { font-family: Georgia, serif; font-weight: 500; font-size: clamp(2.55rem, 6vw, 4.65rem); line-height: 1; letter-spacing: -.05em; margin: 0; }
     .intro { color: var(--muted); font-size: 1.08rem; line-height: 1.55; max-width: 680px; margin: 16px 0 0; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
     button {
       border: 1px solid var(--accent);
       border-radius: 7px;
@@ -49,16 +53,33 @@
       font-weight: 650;
     }
     button.secondary { color: var(--accent); background: transparent; }
-    #runtime { color: var(--muted); font-size: .84rem; margin: 14px 0 0; }
+    #run { min-width: 112px; }
+    #run.awaiting-first-run { box-shadow: 0 0 0 4px #bc885c; }
+    @media (prefers-reduced-motion: no-preference) {
+      #run.awaiting-first-run { animation: run-pulse 1.5s ease-in-out infinite; }
+      @keyframes run-pulse {
+        0%, 78%, 100% {
+          background-color: var(--accent);
+          box-shadow: 0 0 0 0 rgba(184, 110, 53, 0);
+          transform: scale(1);
+        }
+        26%, 45% {
+          background-color: #965022;
+          box-shadow: 0 0 0 7px rgba(184, 110, 53, .58);
+          transform: scale(1.06);
+        }
+      }
+    }
     main.wrap { padding-top: 25px; padding-bottom: 36px; }
     .layout { display: grid; grid-template-columns: minmax(270px, .75fr) minmax(0, 1.4fr); gap: 21px; align-items: start; }
     .stack { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-    .card { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 19px 21px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 19px 21px; }
     h2 { font-size: 1.15rem; line-height: 1.25; margin: 0; }
     p { line-height: 1.5; }
     .card > p { color: var(--muted); margin: 7px 0 0; font-size: .9rem; }
-    .card > p.error { color: var(--orange); overflow-wrap: anywhere; }
-    .timeline-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+    .card > p.error { color: var(--error); overflow-wrap: anywhere; }
+    #run-error:empty { margin: 0; }
+    .timeline-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
     @media (min-width: 721px) {
       .timeline { position: sticky; top: 16px; }
     }
@@ -66,46 +87,62 @@
     #total { font-size: .88rem; font-weight: 700; }
     #phases { padding: 0; list-style: none; margin: 13px 0 0; }
     .phase { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 9px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--line); font-size: .88rem; }
-    .phase::before { content: ""; height: 8px; width: 8px; border: 1px solid #aabbaf; border-radius: 50%; align-self: center; }
-    .phase[data-state="active"]::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 3px var(--green-light); }
-    .phase[data-state="done"]::before { background: #70a492; border-color: #70a492; }
-    .phase[data-state="failed"]::before { background: var(--orange); border-color: var(--orange); }
+    .phase::before { content: ""; height: 8px; width: 8px; border: 1px solid #b39e8d; border-radius: 50%; align-self: center; }
+    .phase[data-state="active"]::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+    .phase[data-state="done"]::before { background: #a67858; border-color: #a67858; }
+    .phase[data-state="stopped"]::before { border-color: var(--muted); }
+    .phase[data-state="failed"]::before { background: var(--error); border-color: var(--error); }
     .phase[data-state="active"] .phase-name { color: var(--accent); font-weight: 700; }
+    @media (prefers-reduced-motion: no-preference) {
+      .phase[data-state="active"]::before { animation: phase-pulse 1.4s ease-out infinite; }
+      @keyframes phase-pulse {
+        0% { box-shadow: 0 0 0 0 rgba(150, 80, 34, .48); }
+        75%, 100% { box-shadow: 0 0 0 5px rgba(150, 80, 34, 0); }
+      }
+    }
     .detail { grid-column: 2 / -1; color: var(--muted); font-size: .78rem; min-width: 0; overflow-wrap: anywhere; }
     .detail:empty { display: none; }
-    progress { grid-column: 2 / -1; width: 100%; height: 8px; accent-color: var(--accent); }
-    .result-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-    .tag { color: var(--muted); font-size: .78rem; text-align: right; }
+    .sample-progress { display: grid; gap: 9px; font-variant-numeric: tabular-nums; }
+    .chain-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; margin-bottom: 4px; }
+    .chain-label strong { color: var(--ink); font-weight: 650; }
+    .chain-track { display: flex; gap: 3px; }
+    .chain-track > span { flex-basis: 0; height: 7px; border-radius: 3px; background: var(--line); overflow: hidden; }
+    .chain-track > span::before { content: ""; display: block; width: var(--completed, 0%); height: 100%; background: var(--accent); }
+    .chain-track > :first-child::before { background: var(--predictive-fill); }
     canvas { display: block; width: 100%; height: 188px; margin-top: 10px; }
     .key { display: flex; flex-wrap: wrap; gap: 7px 17px; color: var(--muted); font-size: .8rem; margin: 4px 0 0; }
     .key span::before { content: ""; width: 12px; height: 3px; border-radius: 1px; display: inline-block; vertical-align: middle; margin-right: 6px; background: var(--swatch); }
+    .key .observed-key::before { height: 0; border-top: 3px solid var(--marker); background: transparent; }
+    .key .current-price-key::before { width: 7px; height: 7px; margin-inline: 2px 9px; background: var(--current-price); }
+    .key .comparison-key::before { width: 7px; height: 7px; margin-inline: 2px 9px; background: var(--marker); transform: rotate(45deg); }
     .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 13px 0 0; }
-    .metrics div { min-width: 0; border-radius: 6px; background: var(--green-light); padding: 8px 10px; }
+    .metrics div { min-width: 0; border-radius: 6px; background: var(--accent-light); padding: 8px 10px; }
     .metrics dt { color: var(--muted); font-size: .78rem; }
     .metrics dd { margin: 3px 0 0; font-size: clamp(1.05rem, 3vw, 1.48rem); font-weight: 680; }
     .range-control { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
     .range-control label { display: block; font-size: .88rem; font-weight: 650; }
     .range-control input { width: 100%; accent-color: var(--accent); margin: 8px 0 2px; }
     .range-control p { margin: 0; color: var(--muted); font-size: .85rem; }
-    #comparison-price { accent-color: var(--orange); }
+    #comparison-price { accent-color: var(--marker); }
     #sales-constraint label { display: flex; justify-content: space-between; gap: 8px; }
     #minimum-sales-value { font-variant-numeric: tabular-nums; }
     .table-wrap { overflow-x: auto; }
     table { border-collapse: collapse; width: 100%; margin-top: 11px; font-size: .85rem; }
     th, td { padding: 5px 0; border-bottom: 1px solid var(--line); text-align: left; }
-    th + th, td + td { padding-left: 9px; }
+    th + th, th + td, td + td { padding-left: 9px; }
     thead th { color: var(--muted); font-weight: 650; }
-    td:last-child, thead th:last-child { white-space: nowrap; text-align: right; }
+    th[scope="row"] { font-weight: 550; }
+    td, thead th + th { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
     details.card summary { color: var(--accent); font-weight: 650; }
-    .source-code { max-height: 23rem; overflow: auto; padding: 12px; background: #192620; color: #edf4ef; border-radius: 6px; font-size: .78rem; line-height: 1.5; }
-    .source-code .keyword { color: #ffb8d2; }
-    .source-code .string { color: #b4dd9e; }
-    .source-code .number { color: #ffd497; }
-    .source-code .comment { color: #abbab0; }
-    .source-code .call { color: #9edfd8; }
+    .source-code { max-height: 23rem; overflow: auto; padding: 12px; background: #202124; color: #f9eee2; border-radius: 6px; font-size: .78rem; line-height: 1.5; }
+    .source-code .keyword { color: #f8b8ba; }
+    .source-code .string { color: #f1c99b; }
+    .source-code .number { color: #ffdb95; }
+    .source-code .comment { color: #bbaea4; }
+    .source-code .call { color: #a9cbea; }
     @media (max-width: 720px) {
       .wrap { padding-inline: 16px; }
-      header { padding-block: 25px; }
+      header { padding-block: 18px 20px; }
       .layout { grid-template-columns: 1fr; }
       .card { padding-inline: 15px; }
     }
@@ -124,62 +161,59 @@
         </a>
       </div>
       <h1>Price a cold brew</h1>
-      <p class="intro">Fit a multinomial logit model to simulated café choices. Then use SciPy to find the cold-brew price that earns the most expected cold-brew revenue.</p>
-      <div class="toolbar">
-        <button id="run">Run demo</button>
-        <button id="stop" class="secondary" hidden>Stop</button>
-      </div>
-      <p id="runtime">1,920 simulated choices across 24 menus. First run downloads Python and its libraries.</p>
+      <p class="intro">Fit a multinomial logit model to simulated café choices. Then find the cold-brew price that maximizes revenue.</p>
     </div>
   </header>
 
   <main class="wrap">
     <div class="layout">
-      <section class="card timeline" aria-labelledby="timeline-title">
+      <section class="card timeline" aria-label="Run timeline">
         <div class="timeline-head">
-          <h2 id="timeline-title">Run timeline</h2>
+          <button id="run" class="awaiting-first-run">Run demo</button>
           <span id="total" title="Total elapsed time">—</span>
         </div>
-        <p id="status" role="status">Ready to run.</p>
+        <p id="run-error" class="error" role="alert"></p>
         <ol id="phases"></ol>
       </section>
 
       <div class="stack">
         <section class="card" aria-labelledby="prior-title">
-          <div class="result-head">
-            <h2 id="prior-title">Prior predictive</h2>
-            <span class="tag">Simulated cold-brew share</span>
-          </div>
+          <h2 id="prior-title">Prior predictive</h2>
           <p>How often does the model expect shoppers to pick cold brew before seeing any choices?</p>
           <p id="prior-summary" hidden></p>
           <canvas id="prior-chart" role="img" aria-label="Prior predictive distribution of cold-brew share across the simulated menus, with observed share marked" hidden></canvas>
           <div id="prior-key" class="key" hidden>
-            <span style="--swatch:#77a995">Prior predictive</span>
-            <span style="--swatch:#a14827">Observed share</span>
+            <span style="--swatch:var(--predictive-fill)">Prior predictive</span>
+            <span class="observed-key">Observed share</span>
           </div>
         </section>
 
         <section class="card" aria-labelledby="posterior-title">
-          <div class="result-head">
-            <h2 id="posterior-title">Posterior sampling</h2>
-            <span class="tag">PyMC NUTS</span>
-          </div>
+          <h2 id="posterior-title">Posterior summary</h2>
           <p>The model estimates each drink’s utility at $4 and a shared drop in utility per dollar of price increase. The no-purchase option has utility zero.</p>
           <p id="posterior-summary" hidden></p>
           <div id="posterior-results" class="table-wrap" hidden>
-            <table aria-label="Posterior choice model parameters">
-              <thead><tr><th scope="col">Parameter</th><th scope="col">Median (90% interval)</th></tr></thead>
+            <table aria-label="ArviZ summary of posterior choice model parameters">
+              <thead><tr></tr></thead>
               <tbody></tbody>
             </table>
           </div>
         </section>
 
-        <section class="card" aria-labelledby="optimized-title">
-          <div class="result-head">
-            <h2 id="optimized-title">Revenue-maximizing price</h2>
-            <span class="tag">SciPy bounded optimization</span>
+        <section class="card" aria-labelledby="posterior-predictive-title">
+          <h2 id="posterior-predictive-title">Posterior predictive</h2>
+          <p>How often does the fitted model expect shoppers to pick cold brew on the same menus?</p>
+          <p id="posterior-predictive-summary" hidden></p>
+          <canvas id="posterior-predictive-chart" role="img" aria-label="Posterior predictive distribution of cold-brew share across the simulated menus, with observed share marked" hidden></canvas>
+          <div id="posterior-predictive-key" class="key" hidden>
+            <span style="--swatch:var(--predictive-fill)">Posterior predictive</span>
+            <span class="observed-key">Observed share</span>
           </div>
-          <p>Vary cold brew from $2 to $8 while iced lattes stay at $5.25 and iced tea stays at $3.75. Revenue equals price × predicted cold-brew share × 100 shoppers.</p>
+        </section>
+
+        <section class="card" aria-labelledby="optimized-title">
+          <h2 id="optimized-title">Revenue-maximizing price</h2>
+          <p>Find the best cold-brew price ($2–$8) for one menu with iced latte at $5.25 and iced tea at $3.75. Revenue equals price × predicted share × 100 shoppers.</p>
           <div id="sales-constraint" class="range-control" hidden>
             <label for="minimum-sales">Minimum cold brews per 100 shoppers
               <output id="minimum-sales-value" for="minimum-sales">0</output>
@@ -192,12 +226,13 @@
             <div><dt>Revenue / 100 shoppers</dt><dd id="optimal-revenue"></dd></div>
             <div><dt>Cold-brew share</dt><dd id="optimal-share"></dd></div>
           </dl>
-          <canvas id="revenue-chart" role="img" aria-label="Expected cold-brew revenue per 100 shoppers as a function of its price, with optimal and comparison prices marked" hidden></canvas>
+          <canvas id="revenue-chart" role="img" aria-label="Expected cold-brew revenue per 100 shoppers as a function of its price, with current, optimal, and comparison prices marked" hidden></canvas>
           <div id="revenue-key" class="key" hidden>
-            <span style="--swatch:#185e4c">Posterior mean revenue</span>
-            <span style="--swatch:#c5ddcf">90% posterior interval</span>
-            <span style="--swatch:#a14827">Comparison price</span>
-            <span id="infeasible-key" style="--swatch:#e6c6b5" hidden>Below sales floor</span>
+            <span style="--swatch:var(--accent)">Posterior mean revenue</span>
+            <span style="--swatch:var(--revenue-band)">90% posterior interval</span>
+            <span class="current-price-key" id="current-price-key"></span>
+            <span class="comparison-key">Comparison price</span>
+            <span id="infeasible-key" style="--swatch:var(--below-floor)" hidden>Below sales floor</span>
           </div>
           <div id="comparison" class="range-control" hidden>
             <label for="comparison-price">Compare with <output id="comparison-label" for="comparison-price"></output></label>
@@ -209,7 +244,7 @@
         <details class="card">
           <summary>Model and Python source</summary>
           <p>The model adapts the <a href="https://github.com/pymc-devs/pymc-model-catalogue/blob/main/models/GLM_discrete_choice_intercepts.py" target="_blank" rel="noopener">PyMC Model Catalogue multinomial logit</a>. Shoppers choose among three drinks and no purchase. A softmax turns the utilities into choice probabilities, and the multinomial likelihood models counts for each menu.</p>
-          <p>PyMC reuses the fitted model’s choice probabilities at candidate prices. Expected sales fall as price rises, so SciPy can find the price ceiling for a sales floor and then maximize posterior mean revenue within that range. The green band shows the middle 90% of expected revenue across draws at each price.</p>
+          <p>PyMC reuses the fitted model’s choice probabilities at candidate prices. Expected sales fall as price rises, so SciPy can find the price ceiling for a sales floor and then maximize posterior mean revenue within that range. The shaded band shows the middle 90% of expected revenue across draws at each price.</p>
           <pre class="source-code" tabindex="0" aria-label="Python source"><code id="source" class="language-python"></code></pre>
         </details>
       </div>
@@ -241,16 +276,13 @@ def phase(name):
 
 
 with phase("imports"):
+    import arviz_stats as azs
     import numpy as np
     import pymc as pm
-    import pytensor
+    import pymc.dims as pmd
     import pytensor.tensor as pt
-    import scipy
-    from pytensor.graph.replace import graph_replace
+    from pytensor.graph.replace import vectorize_graph
     from scipy.optimize import brentq, minimize_scalar
-    from scipy.special import softmax
-
-    send("versions", pymc=pm.__version__, pytensor=pytensor.__version__, scipy=scipy.__version__)
 
 
 DRINKS = ["Cold brew", "Iced latte", "Iced tea"]
@@ -272,39 +304,47 @@ def build_choice_model():
         rng.permutation(np.linspace(low, high, N_MENUS))
         for low, high in [PRICE_BOUNDS, (3, 7), (2, 5)]
     ])
-    utilities = np.array([1.85, 0.60, 0.35]) - 0.40 * (prices - PRICE_CENTER)
-    probabilities = softmax(np.c_[utilities, np.zeros(N_MENUS)], axis=-1)
-    counts = rng.multinomial(SHOPPERS_PER_MENU, probabilities)
-
     coords = {"menu": np.arange(N_MENUS), "drink": DRINKS, "choice": CHOICES}
     with pm.Model(coords=coords) as model:
-        menu_prices = pm.Data("menu_prices", prices, dims=("menu", "drink"))
-        intercept = pm.Normal("intercept", mu=0, sigma=1.5, dims="drink")
-        price_sensitivity = pm.LogNormal("price_sensitivity", mu=np.log(0.4), sigma=0.6)
+        menu_prices = pmd.Data("menu_prices", prices, dims=("menu", "drink"))
+        intercept = pmd.Normal("intercept", mu=0, sigma=1.5, dims="drink")
+        price_sensitivity = pmd.LogNormal("price_sensitivity", mu=np.log(0.4), sigma=0.6)
         drink_utility = intercept - price_sensitivity * (menu_prices - PRICE_CENTER)
-        utility = pt.concatenate([drink_utility, pt.zeros_like(drink_utility[:, :1])], axis=-1)
-        p = pm.Deterministic("choice_probability", pm.math.softmax(utility, axis=-1), dims=("menu", "choice"))
-        pm.Multinomial("counts", n=SHOPPERS_PER_MENU, p=p, observed=counts, dims=("menu", "choice"))
-    return model, counts
+        utility = pmd.concat([drink_utility.rename(drink="choice"), 0], dim="choice")
+        p = pmd.Deterministic("choice_probability", pmd.math.softmax(utility, dim="choice"))
+        pm.Multinomial("counts", n=SHOPPERS_PER_MENU, p=p.transpose("menu", "choice").values, dims=("menu", "choice"))
+    return model
+
+
+def simulate_choices(model):
+    simulator = pm.do(
+        model, {"intercept": [1.85, 0.60, 0.35], "price_sensitivity": 0.40},
+        make_interventions_shared=False,
+    )
+    return pm.draw(simulator["counts"], random_seed=46)
+
+
+def summarize_predictive(event, simulated, counts):
+    shares = 100 * simulated[..., 0].sum(axis=-1) / counts.sum()
+    hist, edges = np.histogram(shares, bins=50, range=(0, 100))
+    send(
+        event, counts=hist.tolist(), edges=edges.tolist(),
+        observed=float(100 * counts[:, 0].sum() / counts.sum()),
+        interval=np.quantile(shares, [0.05, 0.95]).tolist(), draws=shares.size,
+    )
 
 
 def prior_predictive(model, counts):
     with phase("priorCompile"):
-        # The observed RV's forward graph generates new choice counts at each call.
         draw_counts = model.compile_fn(model["counts"], inputs=[], point_fn=False, random_seed=43)
     with phase("priorDraws"):
         simulated = np.stack([draw_counts() for _ in range(PRIOR_DRAWS)])
-        shares = 100 * simulated[..., 0].sum(axis=-1) / counts.sum()
-        hist, edges = np.histogram(shares, bins=25, range=(0, 100))
-        send(
-            "prior", counts=hist.tolist(), edges=edges.tolist(),
-            observed=float(100 * counts[:, 0].sum() / counts.sum()),
-            interval=np.quantile(shares, [0.05, 0.95]).tolist(), draws=PRIOR_DRAWS,
-        )
+        summarize_predictive("prior", simulated, counts)
 
 
-def sample_posterior(model):
+def fit_choice_model(model, counts):
     with phase("nutsCompile"):
+        model = pm.observe(model, {"counts": counts})
         initial_point = model.initial_point()
         step = pm.NUTS(model=model, initial_point=initial_point, target_accept=0.9)
         trace = pm.backends.NDArray(
@@ -313,44 +353,49 @@ def sample_posterior(model):
 
     def report_progress(trace, draw):
         iteration = draw.draw_idx + 1
-        if iteration % 10 == 0 or iteration in (1, TUNE + 1, TUNE + DRAWS):
-            send(
-                "progress", phase="sample", chain=draw.chain + 1, chains=CHAINS,
-                iteration=iteration if draw.tuning else iteration - TUNE,
-                iterations=TUNE if draw.tuning else DRAWS, tuning=bool(draw.tuning),
-                completed=draw.chain * (TUNE + DRAWS) + iteration,
-                total=CHAINS * (TUNE + DRAWS),
-            )
+        if iteration % 10 == 0 or iteration in (1, TUNE, TUNE + 1, TUNE + DRAWS):
+            send("progress", chain=draw.chain, completed=iteration, tune=TUNE, draws=DRAWS)
 
     with phase("sample"):
-        return pm.sample(
+        send("samplePlan", chains=CHAINS, tune=TUNE, draws=DRAWS)
+        idata = pm.sample(
             model=model, step=step, trace=trace, random_seed=44, callback=report_progress,
             chains=CHAINS, cores=1, tune=TUNE, draws=DRAWS, blas_cores=None,
             progressbar=False, compute_convergence_checks=False,
         )
+    return model, idata
 
 
 def summarize_posterior(idata):
-    posterior = idata.posterior
-    intercept = posterior["intercept"].values.reshape(-1, len(DRINKS))
-    sensitivity = posterior["price_sensitivity"].values.ravel()
-    quantiles = np.quantile(np.c_[intercept, sensitivity], [0.05, 0.5, 0.95], axis=0).T
+    summary = azs.summary(
+        idata, var_names=["intercept", "price_sensitivity"], kind="all_median", ci_prob=0.90,
+    )
+    sizes = idata.posterior.sizes
     send(
-        "posterior", parameters=[*DRINKS, "Price sensitivity"], quantiles=quantiles.tolist(),
-        draws=int(sensitivity.size), chains=CHAINS,
+        "posterior", columns=summary.columns.tolist(), rows=summary.astype(str).reset_index().values.tolist(),
+        draws=sizes["chain"] * sizes["draw"], chains=sizes["chain"],
         divergences=int(idata.sample_stats["diverging"].values.sum()),
     )
+
+
+def posterior_predictive(model, idata, counts):
+    with phase("posteriorPredictive"):
+        simulated = pm.sample_posterior_predictive(
+            idata, model=model, var_names=["counts"], random_seed=45,
+            progressbar=False, return_inferencedata=False,
+        )["counts"]
+        summarize_predictive("posterior-predictive", simulated, counts)
 
 
 def compile_revenue(model, idata):
     with phase("objectiveCompile"):
         price = pt.vector("cold_brew_price", dtype=model["menu_prices"].dtype)
         candidate_menus = pt.stack([price, *[pt.full_like(price, fixed) for fixed in FIXED_PRICES]], axis=-1)
-        [posterior_share] = pm.vectorize_over_posterior(
-            outputs=[model["choice_probability"][:, 0]], posterior=idata.posterior,
-            input_rvs=model.free_RVs, allow_rvs_in_graph=False,
-        )
-        share_by_draw = graph_replace(posterior_share, {model["menu_prices"]: candidate_menus})
+        replacements = {rv: pmd.as_xtensor(idata.posterior[rv.name]) for rv in model.free_RVs}
+        replacements[model["menu_prices"]] = pmd.as_xtensor(candidate_menus, dims=("menu", "drink"))
+        cold_brew_share = model["choice_probability"].isel(choice=0)
+        posterior_share = vectorize_graph(cold_brew_share, replace=replacements)
+        share_by_draw = posterior_share.transpose("chain", "draw", "menu").values
         revenue_by_draw = 100 * price * share_by_draw
         return pm.compile([price], [share_by_draw, revenue_by_draw])
 
@@ -415,11 +460,13 @@ def optimize_price(evaluate_prices, grid, mean, minimum_sales):
 
 def run_demo():
     with phase("model"):
-        model, counts = build_choice_model()
+        model = build_choice_model()
+        counts = simulate_choices(model)
     prior_predictive(model, counts)
-    idata = sample_posterior(model)
+    model, idata = fit_choice_model(model, counts)
     with phase("summary"):
         summarize_posterior(idata)
+    posterior_predictive(model, idata, counts)
     evaluate_prices = compile_revenue(model, idata)
     grid, mean = evaluate_price_grid(evaluate_prices)
 
@@ -444,9 +491,7 @@ def run_demo():
     "threadpoolctl",
     "typing-extensions",
     "xarray",
-    "https://files.pythonhosted.org/packages/d2/37/e66d037fd935f40606fc5dc1c610d78653037dd62d656a25cead401d81dc/arviz-1.2.0-py3-none-any.whl",
     "https://files.pythonhosted.org/packages/37/d7/82e5f456d50b6accf06d137594282bf6984526fa1b329a061f7b91b123aa/arviz_base-1.2.0-py3-none-any.whl",
-    "https://files.pythonhosted.org/packages/1a/06/85b6f3d07c8b0bd232c05c236188575074fcb9006174e5a5ca5b6dd12a9f/arviz_plots-1.2.0-py3-none-any.whl",
     "https://files.pythonhosted.org/packages/96/8f/73f43d90534d49a4af4c8e35d5b60e2838435b0318f44262dc6fe2dd39d8/arviz_stats-1.2.0-py3-none-any.whl",
     "https://files.pythonhosted.org/packages/ff/47/f0fa0c744017561c27ed06ad8d30f548a4c1ff199b18c9a2d121eb5c5169/better_optimize-0.5.1-py3-none-any.whl",
     "https://files.pythonhosted.org/packages/89/27/26e0ff3ad56081f0b33527ca308ff7ca75bbb6783013f63ba4f1f6cfa894/filelock-4.3.3-py3-none-any.whl",
@@ -474,15 +519,23 @@ def run_demo():
           if (data.source) {
             const python = await stage('runtime', async () => {
               const { loadPyodide } = await import(data.runtime + 'pyodide.mjs');
-              return loadPyodide({ indexURL: data.runtime });
+              const pyodide = await loadPyodide({ indexURL: data.runtime });
+              const version = pyodide.runPython('import sys\nsys.version.split()[0]');
+              self.postMessage({ event: 'detail', phase: 'runtime', detail: `Pyodide ${pyodide.version} · Python ${version}` });
+              return pyodide;
             });
             await stage('packages', async () => {
               const errors = [];
               await python.loadPackage(data.packages, {
-                messageCallback: (detail) => self.postMessage({ event: 'packageStatus', detail }),
+                messageCallback: (detail) => self.postMessage({ event: 'detail', phase: 'packages', detail }),
                 errorCallback: (error) => errors.push(error),
               });
               if (errors.length) throw Error(errors.join('\n'));
+              const versions = python.runPython(`
+from importlib.metadata import version
+" · ".join(f"{name} {version(name.replace(' ', '-'))}" for name in ("PyTensor", "PyMC", "ArviZ Stats", "SciPy"))
+              `);
+              self.postMessage({ event: 'detail', phase: 'packages', detail: versions });
             });
             reoptimize = python.runPython(data.source + '\nrun_demo()');
           }
@@ -498,13 +551,14 @@ def run_demo():
     const stages = [
       ['runtime', 'Load Python runtime'],
       ['packages', 'Load libraries'],
-      ['imports', 'Import PyMC and SciPy'],
+      ['imports', 'Import scientific libraries'],
       ['model', 'Simulate data and build model'],
       ['priorCompile', 'Compile prior predictive graph'],
       ['priorDraws', 'Draw prior predictive choices'],
       ['nutsCompile', 'Compile NUTS log density and gradient'],
       ['sample', 'Tune and sample posterior'],
-      ['summary', 'Summarize posterior draws'],
+      ['summary', 'Summarize posterior draws with ArviZ'],
+      ['posteriorPredictive', 'Draw posterior predictive choices'],
       ['objectiveCompile', 'Compile model revenue graph'],
       ['priceGrid', 'Evaluate price grid'],
       ['optimize', 'Optimize price with SciPy'],
@@ -513,15 +567,46 @@ def run_demo():
       const row = document.createElement('li');
       row.className = 'phase';
       row.setAttribute('aria-label', name);
-      row.innerHTML = '<span class="phase-name"></span><span class="time">—</span><span class="detail"></span>';
+      row.innerHTML = '<span class="phase-name"></span><span class="time">—</span><div class="detail"></div>';
       row.querySelector('.phase-name').textContent = name;
       $('phases').append(row);
-      return [id, { name, row, time: row.querySelector('.time'), detail: row.querySelector('.detail') }];
+      return [id, { row, time: row.querySelector('.time'), detail: row.querySelector('.detail') }];
     }));
-    const sampleProgress = document.createElement('progress');
-    sampleProgress.setAttribute('aria-label', 'NUTS iterations completed');
-    sampleProgress.hidden = true;
-    phases.get('sample').row.append(sampleProgress);
+    const sampleProgress = phases.get('sample').detail;
+    sampleProgress.classList.add('sample-progress');
+
+    function renderSamplePlan({ chains, tune, draws }) {
+      for (let chain = 0; chain < chains; chain++) {
+        const label = `Chain ${chain + 1}`;
+        const row = document.createElement('div');
+        row.innerHTML = `
+          <div class="chain-label"><strong>${label}</strong><span></span></div>
+          <div class="chain-track" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="${tune + draws}">
+            <span></span><span></span>
+          </div>`;
+        const track = row.querySelector('.chain-track');
+        const [tuneSegment, drawSegment] = track.children;
+        tuneSegment.style.flexGrow = tune;
+        tuneSegment.hidden = tune === 0;
+        drawSegment.style.flexGrow = draws;
+        sampleProgress.append(row);
+        renderSampleProgress({ chain, completed: 0, tune, draws });
+      }
+    }
+
+    function renderSampleProgress({ chain, completed, tune, draws }) {
+      const row = sampleProgress.children[chain];
+      const track = row.querySelector('.chain-track');
+      const [tuneSegment, drawSegment] = track.children;
+      const tuned = Math.min(completed, tune);
+      const drawn = completed - tuned;
+      const counts = `Tune ${tuned}/${tune} · Draw ${drawn}/${draws}`;
+      row.querySelector('.chain-label span').textContent = counts;
+      track.setAttribute('aria-valuenow', completed);
+      track.setAttribute('aria-valuetext', counts);
+      tuneSegment.style.setProperty('--completed', `${100 * tuned / (tune || 1)}%`);
+      drawSegment.style.setProperty('--completed', `${100 * drawn / draws}%`);
+    }
 
     const pythonSource = $('python').textContent.trim();
     const manifest = JSON.parse($('packages').textContent);
@@ -548,17 +633,22 @@ def run_demo():
     renderPythonSource($('source'), pythonSource);
 
     let worker, active, phaseStart, runStart, ticker;
-    let prior, priceGrid, optimized;
+    const predictive = new Map();
+    let priceGrid, optimized;
     let fitting = false, solving = false;
+    const runButton = $('run');
     const minimumSales = $('minimum-sales');
+    const theme = getComputedStyle(document.documentElement);
+    const color = (name) => theme.getPropertyValue(name).trim();
+    const currentPrice = 3.75;
     const duration = (seconds) => seconds < 1 ? `${Math.round(seconds * 1000)} ms` : `${seconds.toFixed(2)} s`;
     const dollars = (amount) => `$${amount.toFixed(2)}`;
     const percent = (rate) => `${(100 * rate).toFixed(1)}%`;
 
     function setBusy(value) {
       fitting = value;
-      $('run').disabled = value;
-      $('stop').hidden = !value;
+      runButton.textContent = value ? 'Stop' : 'Run demo';
+      runButton.classList.toggle('secondary', value);
     }
 
     function tick() {
@@ -569,17 +659,21 @@ def run_demo():
     function resetPhase(id) {
       const { row, time, detail } = phases.get(id);
       delete row.dataset.state;
+      row.removeAttribute('aria-current');
       time.textContent = '—';
       detail.textContent = '';
     }
 
-    function finish(message, error = false) {
-      if (active) phases.get(active).row.dataset.state = 'failed';
+    function finish(error) {
+      if (active) {
+        const { row } = phases.get(active);
+        row.dataset.state = error ? 'failed' : 'stopped';
+        row.removeAttribute('aria-current');
+      }
       tick();
       active = undefined;
       clearInterval(ticker);
-      $('status').classList.toggle('error', error);
-      $('status').textContent = message;
+      $('run-error').textContent = error ?? '';
       setBusy(false);
     }
 
@@ -597,7 +691,7 @@ def run_demo():
       const sales = Number(minimumSales.value);
       if (!worker || fitting || solving || !optimized || sales === optimized.minimum_sales) return false;
       solving = true;
-      $('status').classList.remove('error');
+      $('run-error').textContent = '';
       $('constraint-status').textContent = 'Optimizing…';
       worker.postMessage({ minimumSales: sales });
       return true;
@@ -615,8 +709,8 @@ def run_demo():
       const x = (n) => left + (n - xRange[0]) / (xRange[1] - xRange[0]) * (right - left);
       const y = (n) => bottom - n / yMax * (bottom - top);
       ctx.font = '11px system-ui, sans-serif';
-      ctx.fillStyle = '#52635c';
-      ctx.strokeStyle = '#dce5de';
+      ctx.fillStyle = color('--muted');
+      ctx.strokeStyle = color('--line');
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       for (let i = 0; i <= 3; i++) {
@@ -633,43 +727,74 @@ def run_demo():
       draw(ctx, x, y);
     }
 
-    function renderPrior() {
-      if (!prior) return;
-      const { counts, edges, observed, interval, draws } = prior;
-      $('prior-summary').textContent =
+    function renderPredictive(kind, { counts, edges, observed, interval, draws }) {
+      $(`${kind}-summary`).textContent =
         `${draws} simulations · middle 90% of shares ${interval.map((n) => percent(n / 100)).join('–')} · observed ${percent(observed / 100)}.`;
-      for (const id of ['prior-summary', 'prior-chart', 'prior-key']) $(id).hidden = false;
+      for (const part of ['summary', 'chart', 'key']) $(`${kind}-${part}`).hidden = false;
       const yMax = Math.ceil(Math.max(...counts) / 3) * 3;
-      drawChart($('prior-chart'), [0, 100], yMax, [0, 20, 40, 60, 80, 100],
+      drawChart($(`${kind}-chart`), [0, 100], yMax, [0, 20, 40, 60, 80, 100],
         'Cold-brew share across the training menus', (n) => `${n}%`, String, (ctx, x, y) => {
-        ctx.fillStyle = '#77a995';
+        ctx.fillStyle = color('--predictive-fill');
         counts.forEach((count, i) => {
           ctx.fillRect(x(edges[i]), y(count), Math.max(1, x(edges[i + 1]) - x(edges[i]) - 1), y(0) - y(count));
         });
-        ctx.strokeStyle = '#a14827';
-        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(x(observed), y(yMax));
         ctx.lineTo(x(observed), y(0));
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.strokeStyle = color('--marker');
+        ctx.lineWidth = 4;
         ctx.stroke();
       });
     }
 
     function renderPosterior(data) {
-      const { parameters, quantiles, draws, chains, divergences } = data;
+      const { columns, rows, draws, chains, divergences } = data;
       $('posterior-summary').textContent =
         `${draws} draws across ${chains} chains · ${divergences} post-warmup divergences.`;
-      const body = $('posterior-results').querySelector('tbody');
-      body.replaceChildren(...parameters.map((name, i) => {
+      const table = $('posterior-results').querySelector('table');
+      table.tHead.rows[0].replaceChildren(...['Parameter', ...columns].map((name) => {
+        const cell = document.createElement('th');
+        cell.scope = 'col';
+        cell.textContent = name;
+        return cell;
+      }));
+      table.tBodies[0].replaceChildren(...rows.map(([name, ...values]) => {
         const row = document.createElement('tr');
-        const [low, median, high] = quantiles[i].map((n) => n.toFixed(2));
-        for (const value of [name, `${median} (${low}–${high})`]) {
-          row.insertCell().textContent = value;
-        }
+        const label = document.createElement('th');
+        label.scope = 'row';
+        label.textContent = name;
+        row.append(label);
+        for (const value of values) row.insertCell().textContent = value;
         return row;
       }));
       $('posterior-summary').hidden = false;
       $('posterior-results').hidden = false;
+    }
+
+    function closestPriceIndex(grid, price) {
+      return grid.reduce((best, candidate, i) =>
+        Math.abs(candidate - price) < Math.abs(grid[best] - price) ? i : best, 0);
+    }
+
+    function drawPricePoint(ctx, x, y, fill, shape) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.beginPath();
+      if (shape === 'circle') {
+        ctx.arc(0, 0, 5, 0, 2 * Math.PI);
+      } else {
+        if (shape === 'diamond') ctx.rotate(Math.PI / 4);
+        ctx.rect(-4, -4, 8, 8);
+      }
+      ctx.strokeStyle = color('--surface');
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.restore();
     }
 
     function renderOptimized() {
@@ -680,6 +805,8 @@ def run_demo():
       const gridIndex = Number(slider.value);
       const comparison = grid[gridIndex];
       const comparisonRevenue = mean[gridIndex];
+      const currentIndex = closestPriceIndex(grid, currentPrice);
+      const currentRevenue = mean[currentIndex];
       $('optimum').hidden = price === null;
       if (price !== null) {
         $('optimal-price').textContent = dollars(price);
@@ -691,6 +818,7 @@ def run_demo():
       $('comparison-result').textContent =
         `${dollars(comparisonRevenue)} per 100 shoppers · ${percent(mean_share[gridIndex])} cold-brew share.`
         + (100 * mean_share[gridIndex] < minimum_sales ? ' Below the sales floor.' : '');
+      $('current-price-key').textContent = `Current price ${dollars(grid[currentIndex])} · ${dollars(currentRevenue)} per 100 shoppers`;
 
       for (const id of ['sales-constraint', 'revenue-chart', 'revenue-key', 'comparison']) $(id).hidden = false;
       const infeasibleStart = max_price ?? grid[0];
@@ -698,10 +826,10 @@ def run_demo():
       const yMax = Math.ceil(Math.max(...high) / 75) * 75;
       drawChart($('revenue-chart'), [2, 8], yMax, [2, 3, 4, 5, 6, 7, 8],
         'Cold-brew price', (n) => `$${n}`, (n) => `$${n}`, (ctx, x, y) => {
-          ctx.fillStyle = 'rgba(161, 72, 39, .13)';
+          ctx.fillStyle = color('--below-floor');
           ctx.fillRect(x(infeasibleStart), y(yMax), x(grid.at(-1)) - x(infeasibleStart), y(0) - y(yMax));
 
-          ctx.fillStyle = '#c5ddcf';
+          ctx.fillStyle = color('--revenue-band');
           ctx.beginPath();
           ctx.moveTo(x(grid[0]), y(high[0]));
           grid.forEach((p, i) => ctx.lineTo(x(p), y(high[i])));
@@ -709,20 +837,16 @@ def run_demo():
           ctx.closePath();
           ctx.fill();
 
-          ctx.strokeStyle = '#185e4c';
+          ctx.strokeStyle = color('--accent');
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.moveTo(x(grid[0]), y(mean[0]));
           grid.forEach((p, i) => ctx.lineTo(x(p), y(mean[i])));
           ctx.stroke();
 
-          for (const [p, r, color] of [[price, revenue, '#185e4c'], [comparison, comparisonRevenue, '#a14827']]) {
-            if (p === null) continue;
-            ctx.fillStyle = color;
-            ctx.beginPath();
-            ctx.arc(x(p), y(r), 4, 0, 2 * Math.PI);
-            ctx.fill();
-          }
+          if (price !== null) drawPricePoint(ctx, x(price), y(revenue), color('--accent'), 'circle');
+          drawPricePoint(ctx, x(grid[currentIndex]), y(currentRevenue), color('--current-price'), 'square');
+          drawPricePoint(ctx, x(comparison), y(comparisonRevenue), color('--marker'), 'diamond');
         });
     }
 
@@ -747,35 +871,31 @@ def run_demo():
           phaseStart = performance.now();
           const stage = phases.get(active);
           stage.row.dataset.state = 'active';
+          stage.row.setAttribute('aria-current', 'step');
           stage.time.textContent = '0 ms';
-          $('status').textContent = `${stage.name}…`;
           break;
         }
         case 'end': {
           const stage = phases.get(data.phase);
           stage.row.dataset.state = 'done';
+          stage.row.removeAttribute('aria-current');
           stage.time.textContent = duration(data.seconds);
-          if (data.phase === 'packages') stage.detail.textContent = '';
           active = undefined;
           break;
         }
-        case 'packageStatus':
-          phases.get('packages').detail.textContent = data.detail;
+        case 'detail':
+          phases.get(data.phase).detail.textContent = data.detail;
           break;
-        case 'versions':
-          $('runtime').textContent =
-            `1,920 simulated choices across 24 menus · PyMC ${data.pymc} · PyTensor ${data.pytensor} · SciPy ${data.scipy}`;
+        case 'samplePlan':
+          renderSamplePlan(data);
           break;
         case 'progress':
-          sampleProgress.hidden = false;
-          sampleProgress.max = data.total;
-          sampleProgress.value = data.completed;
-          phases.get('sample').detail.textContent =
-            `Chain ${data.chain}/${data.chains} · ${data.tuning ? 'warmup' : 'draw'} ${data.iteration}/${data.iterations}`;
+          renderSampleProgress(data);
           break;
         case 'prior':
-          prior = data;
-          renderPrior();
+        case 'posterior-predictive':
+          predictive.set(data.event, data);
+          renderPredictive(data.event, data);
           break;
         case 'posterior':
           renderPosterior(data);
@@ -784,8 +904,7 @@ def run_demo():
           priceGrid = data;
           const slider = $('comparison-price');
           slider.max = data.grid.length - 1;
-          slider.value = data.grid.reduce((best, price, i) =>
-            Math.abs(price - 3.75) < Math.abs(data.grid[best] - 3.75) ? i : best, 0);
+          slider.value = closestPriceIndex(data.grid, 4);
           break;
         }
         case 'optimized':
@@ -794,38 +913,39 @@ def run_demo():
           break;
         case 'done':
           if (fitting) {
-            finish('Run complete.');
+            finish();
             minimumSales.disabled = false;
           } else {
             solving = false;
-            $('status').textContent = 'Price optimization complete.';
           }
           if (!requestOptimization()) renderConstraintStatus();
           break;
         case 'error':
           if (fitting) closeWorker();
           solving = false;
-          finish(data.message, true);
+          finish(data.message);
           $('constraint-status').textContent = data.message;
           break;
       }
     }
 
     function launch() {
+      runButton.classList.remove('awaiting-first-run');
       closeWorker();
       setBusy(true);
-      $('status').classList.remove('error');
-      $('status').textContent = 'Starting Python worker…';
+      $('run-error').textContent = '';
       runStart = performance.now();
       tick();
       ticker = setInterval(tick, 80);
       for (const [id] of stages) resetPhase(id);
-      sampleProgress.hidden = true;
-      prior = priceGrid = optimized = undefined;
+      predictive.clear();
+      priceGrid = optimized = undefined;
       minimumSales.value = $('minimum-sales-value').textContent = 0;
       $('constraint-status').textContent = '';
       for (const id of [
-        'prior-summary', 'prior-chart', 'prior-key', 'posterior-summary', 'posterior-results',
+        'prior-summary', 'prior-chart', 'prior-key',
+        'posterior-predictive-summary', 'posterior-predictive-chart', 'posterior-predictive-key',
+        'posterior-summary', 'posterior-results',
         'sales-constraint', 'optimum', 'revenue-chart', 'revenue-key', 'comparison',
       ]) $(id).hidden = true;
       // A data-URL module worker works when this HTML is opened from disk.
@@ -835,19 +955,22 @@ def run_demo():
         worker.onmessage = receive;
         worker.onerror = (error) => {
           closeWorker();
-          finish(error.message || 'The Python worker failed.', true);
+          finish(error.message || 'The Python worker failed.');
         };
         worker.postMessage({ ...manifest, source: pythonSource, minimumSales: 0 });
       } catch (error) {
         closeWorker();
-        finish(error.message, true);
+        finish(error.message);
       }
     }
 
-    $('run').addEventListener('click', launch);
-    $('stop').addEventListener('click', () => {
+    runButton.addEventListener('click', () => {
+      if (!fitting) {
+        launch();
+        return;
+      }
       closeWorker();
-      finish('Run stopped.');
+      finish();
     });
     minimumSales.addEventListener('input', () => {
       $('minimum-sales-value').textContent = minimumSales.value;
@@ -855,7 +978,7 @@ def run_demo():
     });
     $('comparison-price').addEventListener('input', renderOptimized);
     const resize = new ResizeObserver(() => {
-      renderPrior();
+      for (const [kind, data] of predictive) renderPredictive(kind, data);
       renderOptimized();
     });
     resize.observe(document.querySelector('.stack'));
